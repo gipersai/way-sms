@@ -27,32 +27,6 @@ jobs:
           }
           EOF
 
-      - name: Setup Release Keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > android/app/waysms.jks
-          python3 -c '
-          import glob, re
-          for path in glob.glob("android/app/build.gradle*"):
-              with open(path, "r") as f:
-                  text = f.read()
-              new_signing = """
-          signingConfigs {
-              release {
-                  storeFile file("waysms.jks")
-                  storePassword "'"$KEYSTORE_PASSWORD"'"
-                  keyAlias "waysms"
-                  keyPassword "'"$KEYSTORE_PASSWORD"'"
-              }
-          }
-          """
-              text = re.sub(r"signingConfigs\s*\{.*?\n\s*\}", new_signing.strip(), text, flags=re.S)
-              with open(path, "w") as f:
-                  f.write(text)
-          '
-
       - name: Generate App Icons
         run: |
           IMG=$(ls logo.* *.png *.jpg *.jpeg 2>/dev/null | head -n 1)
@@ -74,8 +48,20 @@ jobs:
           fi
 
       - run: flutter pub get
-      - run: flutter build apk --release --no-tree-shake-icons
+      - run: flutter build apk --debug --no-tree-shake-icons
+
+      - name: Sign APK with Way SMS Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > waysms.jks
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name "apksigner" | sort -V | tail -n 1)
+          ZIPALIGN=$(find $ANDROID_HOME/build-tools -name "zipalign" | sort -V | tail -n 1)
+          $ZIPALIGN -v -p 4 build/app/outputs/flutter-apk/app-debug.apk way-sms-aligned.apk
+          $APKSIGNER sign --ks waysms.jks --ks-key-alias waysms --ks-pass pass:"$KEYSTORE_PASSWORD" --key-pass pass:"$KEYSTORE_PASSWORD" --out way-sms.apk way-sms-aligned.apk
+
       - uses: actions/upload-artifact@v4
         with:
-          name: way-sms-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: way-sms-apk
+          path: way-sms.apk
