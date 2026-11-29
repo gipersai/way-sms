@@ -33,12 +33,25 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > android/app/waysms.jks
-          cat << EOF > android/key.properties
-          storePassword=$KEYSTORE_PASSWORD
-          keyPassword=$KEYSTORE_PASSWORD
-          keyAlias=waysms
-          storeFile=waysms.jks
-          EOF
+          python3 -c '
+          import glob, re
+          for path in glob.glob("android/app/build.gradle*"):
+              with open(path, "r") as f:
+                  text = f.read()
+              new_signing = """
+          signingConfigs {
+              release {
+                  storeFile file("waysms.jks")
+                  storePassword "'"$KEYSTORE_PASSWORD"'"
+                  keyAlias "waysms"
+                  keyPassword "'"$KEYSTORE_PASSWORD"'"
+              }
+          }
+          """
+              text = re.sub(r"signingConfigs\s*\{.*?\n\s*\}", new_signing.strip(), text, flags=re.S)
+              with open(path, "w") as f:
+                  f.write(text)
+          '
 
       - name: Generate App Icons
         run: |
@@ -56,7 +69,8 @@ jobs:
           EOF
             dart run flutter_launcher_icons
           else
-            echo "WARNING: Icon file not found in root!"
+            echo "ERROR: Icon file not found in root!"
+            exit 1
           fi
 
       - run: flutter pub get
