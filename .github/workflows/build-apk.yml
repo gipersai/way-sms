@@ -15,22 +15,28 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Configure Way SMS Preset Server, SignUp Button & Emerald-Gold Theme
+      - name: Configure Way SMS Direct Login & SignUp + Emerald-Gold Theme
         run: |
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
           find lib/ -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
 
-          # Включаем вшитый сервер И оставляем кнопку "Зарегистрироваться" на главном экране (прямо на ваш сервер)
+          # Вшиваем ваш сервер для кнопки "Войти" И делаем прямой вызов регистрации для "Создать новый аккаунт"
           sed -i "s/AppSettings\.presetHomeserver\.value/'azure-swan-5513.a.tuna.free'/g" lib/pages/intro/intro_page_presenter.dart
           python3 -c '
+          with open("lib/pages/intro/intro_page_presenter.dart", "r") as f:
+              p = f.read()
+          p = p.replace("void _login() =>", "void signUpDirect() => connectToHomeserverFlow(PublicHomeserverData(name: '\''azure-swan-5513.a.tuna.free'\''), context, setLoading, true); void _login() =>")
+          with open("lib/pages/intro/intro_page_presenter.dart", "w") as f:
+              f.write(p)
+
           with open("lib/pages/intro/intro_page.dart", "r") as f:
               s = f.read()
           s = s.replace("if (!hasPresetHomeserver)", "if (true)", 1)
           s = s.replace(
-              "'\''\${GoRouterState.of(context).uri}/sign_in?signUp=true'\''",
-              "'\''\${GoRouterState.of(context).uri}/sign_in?signUp=true'\'' /* fallback */"
+              "onPressed: () => context.go('\''\${GoRouterState.of(context).uri}/sign_in?signUp=true'\''),",
+              "onPressed: () => (this as dynamic).signUpDirect(),"
           )
           with open("lib/pages/intro/intro_page.dart", "w") as f:
               f.write(s)
