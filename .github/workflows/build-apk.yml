@@ -25,6 +25,7 @@ jobs:
           # Вшиваем ваш сервер для кнопки "Войти" И делаем прямой вызов регистрации для "Создать новый аккаунт"
           sed -i "s/AppSettings\.presetHomeserver\.value/'azure-swan-5513.a.tuna.free'/g" lib/pages/intro/intro_page_presenter.dart
           python3 -c '
+          import re
           with open("lib/pages/intro/intro_page_presenter.dart", "r") as f:
               p = f.read()
           p = p.replace("void _login() =>", "void signUpDirect() => connectToHomeserverFlow(PublicHomeserverData(name: '\''azure-swan-5513.a.tuna.free'\''), context, setLoading, true); void _login() =>")
@@ -34,10 +35,8 @@ jobs:
           with open("lib/pages/intro/intro_page.dart", "r") as f:
               s = f.read()
           s = s.replace("if (!hasPresetHomeserver)", "if (true)", 1)
-          s = s.replace(
-              "onPressed: () => context.go('\''\${GoRouterState.of(context).uri}/sign_in?signUp=true'\''),",
-              "onPressed: () => (this as dynamic).signUpDirect(),"
-          )
+          s, n = re.subn(r"context\.go\([^)]*signUp=true[^)]*\)", "(this as dynamic).signUpDirect()", s)
+          print("=== REPLACED SIGNUP ROUTES COUNT:", n)
           with open("lib/pages/intro/intro_page.dart", "w") as f:
               f.write(s)
           '
