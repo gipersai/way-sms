@@ -15,37 +15,28 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Configure Way SMS Emerald-Gold UI & Auto-Server
+      - name: Configure Way SMS Preset Server & Emerald-Gold Theme
         run: |
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
           find lib/ -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
 
-          # Глубокая изумрудно-золотая палитра
-          find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF5625BA/0xFFD4AF37/g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s/0xff5625ba/0xFFD4AF37/g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF121212/0xFF071A14/g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s/0xff121212/0xFF071A14/g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF1E1E1E/0xFF0D2B22/g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s/0xff1e1e1e/0xFF0D2B22/g" {} +
+          # Включаем официальный режим одного вшитого сервера без экрана поиска (presetHomeserver)
+          sed -i "s/AppSettings\.presetHomeserver\.value/'azure-swan-5513.a.tuna.free'/g" lib/pages/intro/intro_page_presenter.dart
 
-          # Безопасный авто-переход на ваш сервер без экрана выбора серверов
+          # Изумрудно-золотая палитра
           python3 -c '
-          import os
-          target = "https://tuna.free"
-          hook = f"super.initState(); WidgetsBinding.instance.addPostFrameCallback((_) {{ try {{ (this as dynamic).checkHomeserver(Uri.parse(\"{target}\")); }} catch (_) {{}} }});"
-          for root, _, files in os.walk("lib"):
-              for file in files:
-                  if file.endswith(".dart"):
-                      path = os.path.join(root, file)
-                      with open(path, "r") as f:
-                          code = f.read()
-                      if "HomeserverPicker" in code and "super.initState();" in code:
-                          print("=== PATCHED SERVER PICKER:", path)
-                          code = code.replace("super.initState();", hook, 1)
-                          with open(path, "w") as f:
-                              f.write(code)
+          import glob, re
+          for path in glob.glob("lib/config/*.dart"):
+              with open(path, "r") as f:
+                  s = f.read()
+              s = re.sub(r"Color\(0xFF[0-9A-Fa-f]{6}\)", "Color(0xFF0B5D43)", s)
+              s = s.replace("Colors.blue", "const Color(0xFF0B5D43)")
+              s = s.replace("Colors.deepPurple", "const Color(0xFF0B5D43)")
+              s = s.replace("Colors.indigo", "const Color(0xFF0B5D43)")
+              with open(path, "w") as f:
+                  f.write(s)
           '
 
           sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = signingConfigs.getByName("debug")/g' android/app/build.gradle*
@@ -54,15 +45,9 @@ jobs:
           {
             "applicationName": "Way SMS",
             "defaultHomeserver": "https://tuna.free",
-            "primaryColor": "#D4AF37",
-            "secondaryColor": "#0B5D43",
-            "publicHomeservers": [
-              {
-                "name": "Way SMS Server",
-                "url": "https://tuna.free",
-                "description": "Официальный сервер Way SMS"
-              }
-            ]
+            "presetHomeserver": "azure-swan-5513.a.tuna.free",
+            "primaryColor": "#0B5D43",
+            "secondaryColor": "#D4AF37"
           }
           EOF
           cp config.json assets/config.json || true
