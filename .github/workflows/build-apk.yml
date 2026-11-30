@@ -22,7 +22,7 @@ jobs:
           find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
 
-          # Глубокая изумрудно-золотая палитра (безопасная замена только по точным hex-кодам)
+          # Глубокая изумрудно-золотая палитра (проверенные hex-коды)
           find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF5625BA/0xFFD4AF37/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s/0xff5625ba/0xFFD4AF37/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF121212/0xFF071A14/g" {} +
@@ -31,26 +31,22 @@ jobs:
           find lib/ -type f -name "*.dart" -exec sed -i "s/0xff1e1e1e/0xFF0D2B22/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s/ThemeMode.system/ThemeMode.dark/g" {} +
 
-          # Автоматический переход на ваш сервер без экрана выбора серверов
+          # Безопасный авто-переход на ваш сервер без регулярных выражений
           python3 -c '
-          import os, re
+          import os
+          target = "https://tuna.free"
+          hook = f"super.initState(); WidgetsBinding.instance.addPostFrameCallback((_) {{ try {{ (this as dynamic).checkHomeserver(Uri.parse(\"{target}\")); }} catch (_) {{}} }});"
           for root, _, files in os.walk("lib"):
               for file in files:
                   if file.endswith(".dart"):
                       path = os.path.join(root, file)
                       with open(path, "r") as f:
                           code = f.read()
-                      if "publicHomeservers" in code or "HomeserverPicker" in code or "ConnectPage" in code:
-                          print("=== FOUND SERVER PICKER FILE:", path)
-                          new_code = re.sub(
-                              r"(void initState\(\)\s*\{\s*super\.initState\(\);)",
-                              r"\1 WidgetsBinding.instance.addPostFrameCallback((_) { try { (this as dynamic).checkHomeserver(Uri.parse(\"https://tuna.free\")); } catch (_) {} });",
-                              code
-                          )
-                          if new_code != code:
-                              print("=== PATCHED:", path)
-                              with open(path, "w") as f:
-                                  f.write(new_code)
+                      if "HomeserverPicker" in code and "super.initState();" in code:
+                          print("=== PATCHED SERVER PICKER:", path)
+                          code = code.replace("super.initState();", hook, 1)
+                          with open(path, "w") as f:
+                              f.write(code)
           '
 
           sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = signingConfigs.getByName("debug")/g' android/app/build.gradle*
