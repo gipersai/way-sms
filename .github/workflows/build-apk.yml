@@ -15,25 +15,47 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Configure Way SMS Emerald-Gold UI & Server
+      - name: Configure Way SMS Auto-Server & Emerald-Gold Theme
         run: |
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
           find lib/ -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s/Color(0xFF5625BA)/Color(0xFFD4AF37)/g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s/Color(0xff5625ba)/Color(0xFFD4AF37)/g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF5625BA/0xFFD4AF37/g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s/Color(0xFF121212)/Color(0xFF071A14)/g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s/Color(0xFF1E1E1E)/Color(0xFF0E3026)/g" {} +
+          
+          # Перекрашиваем тему в изумрудно-золотую
+          python3 -c '
+          import glob, re
+          for path in glob.glob("lib/config/themes*.dart"):
+              with open(path, "r") as f:
+                  s = f.read()
+              s = re.sub(r"Color\(0x[0-9A-Fa-f]{8}\)", "Color(0xFF0B5D43)", s)
+              with open(path, "w") as f:
+                  f.write(s)
+          '
+
+          # Пропускаем выбор сервера и сразу переходим ко входу на Way SMS
+          python3 -c '
+          import glob
+          for path in glob.glob("lib/pages/homeserver_picker/*picker*.dart"):
+              with open(path, "r") as f:
+                  code = f.read()
+              if "initState()" in code and "checkHomeserver" in code:
+                  code = code.replace(
+                      "super.initState();",
+                      "super.initState(); WidgetsBinding.instance.addPostFrameCallback((_) => checkHomeserver(Uri.parse(\"https://tuna.free\")));"
+                  )
+                  with open(path, "w") as f:
+                      f.write(code)
+          '
+
           sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = signingConfigs.getByName("debug")/g' android/app/build.gradle*
           sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug/g' android/app/build.gradle*
           cat << 'EOF' > config.json
           {
             "applicationName": "Way SMS",
             "defaultHomeserver": "https://tuna.free",
-            "primaryColor": "#D4AF37",
-            "secondaryColor": "#0B5D43",
+            "primaryColor": "#0B5D43",
+            "secondaryColor": "#D4AF37",
             "publicHomeservers": [
               {
                 "name": "Way SMS Server",
