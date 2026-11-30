@@ -26,12 +26,12 @@ jobs:
           sed -i "s/AppSettings\.presetHomeserver\.value/'azure-swan-5513.a.tuna.free'/g" lib/pages/intro/intro_page_presenter.dart
           sed -i "s/if (!hasPresetHomeserver)/if (true)/g" lib/pages/intro/intro_page.dart
 
-          # 2. В sign_in_page.dart запускаем переход СТРОГО 1 РАЗ (без наслоения окон)
+          # 2. В sign_in_page.dart ставим переменную ПОСЛЕ import (перед class SignInPage) и запускаем переход 1 раз
           python3 -c '
           path = "lib/pages/sign_in/sign_in_page.dart"
           with open(path, "r") as f:
               code = f.read()
-          code = "bool _waySmsAutoNavigated = false;\n" + code
+          code = code.replace("class SignInPage", "bool _waySmsAutoNavigated = false;\nclass SignInPage", 1)
           target = "return ViewModelBuilder("
           hook = """if (!_waySmsAutoNavigated) {
             _waySmsAutoNavigated = true;
@@ -41,15 +41,15 @@ jobs:
                 context,
                 (_) {},
                 signUp,
-              ).whenComplete(() => _waySmsAutoNavigated = false);
+              );
             });
           }
           return ViewModelBuilder("""
-          assert target in code, "Target not found in sign_in_page.dart"
+          assert "bool _waySmsAutoNavigated" in code and target in code, "Target not found in sign_in_page.dart"
           code = code.replace(target, hook, 1)
           with open(path, "w") as f:
               f.write(code)
-          print("=== PATCHED sign_in_page.dart WITH SINGLE-RUN LOCK ===")
+          print("=== PATCHED sign_in_page.dart SUCCESSFULLY ===")
           '
 
           # 3. Изумрудно-золотая палитра
