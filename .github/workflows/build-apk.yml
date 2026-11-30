@@ -15,7 +15,7 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Configure Way SMS Direct Login & SignUp + Emerald-Gold Theme
+      - name: Configure Way SMS Single-Trigger SignUp & Emerald-Gold Theme
         run: |
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
           find lib/ -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
@@ -26,26 +26,30 @@ jobs:
           sed -i "s/AppSettings\.presetHomeserver\.value/'azure-swan-5513.a.tuna.free'/g" lib/pages/intro/intro_page_presenter.dart
           sed -i "s/if (!hasPresetHomeserver)/if (true)/g" lib/pages/intro/intro_page.dart
 
-          # 2. В sign_in_page.dart сразу пропускаем выбор сервера и переходим к регистрации на ваш сервер
+          # 2. В sign_in_page.dart запускаем переход СТРОГО 1 РАЗ (без наслоения окон)
           python3 -c '
           path = "lib/pages/sign_in/sign_in_page.dart"
           with open(path, "r") as f:
               code = f.read()
+          code = "bool _waySmsAutoNavigated = false;\n" + code
           target = "return ViewModelBuilder("
-          hook = """WidgetsBinding.instance.addPostFrameCallback((_) {
-            connectToHomeserverFlow(
-              PublicHomeserverData(name: "azure-swan-5513.a.tuna.free"),
-              context,
-              (_) {},
-              signUp,
-            );
-          });
+          hook = """if (!_waySmsAutoNavigated) {
+            _waySmsAutoNavigated = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              connectToHomeserverFlow(
+                PublicHomeserverData(name: "azure-swan-5513.a.tuna.free"),
+                context,
+                (_) {},
+                signUp,
+              ).whenComplete(() => _waySmsAutoNavigated = false);
+            });
+          }
           return ViewModelBuilder("""
           assert target in code, "Target not found in sign_in_page.dart"
           code = code.replace(target, hook, 1)
           with open(path, "w") as f:
               f.write(code)
-          print("=== PATCHED sign_in_page.dart SUCCESSFULLY ===")
+          print("=== PATCHED sign_in_page.dart WITH SINGLE-RUN LOCK ===")
           '
 
           # 3. Изумрудно-золотая палитра
