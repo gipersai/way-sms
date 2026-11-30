@@ -22,26 +22,33 @@ jobs:
           find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
 
-          # Вшиваем ваш сервер для кнопки "Войти" И делаем прямой вызов регистрации для "Создать новый аккаунт"
+          # 1. Вшиваем ваш сервер для кнопки "Войти" И показываем кнопку "Создать новый аккаунт"
           sed -i "s/AppSettings\.presetHomeserver\.value/'azure-swan-5513.a.tuna.free'/g" lib/pages/intro/intro_page_presenter.dart
-          python3 -c '
-          import re
-          with open("lib/pages/intro/intro_page_presenter.dart", "r") as f:
-              p = f.read()
-          p = p.replace("void _login() =>", "void signUpDirect() => connectToHomeserverFlow(PublicHomeserverData(name: '\''azure-swan-5513.a.tuna.free'\''), context, setLoading, true); void _login() =>")
-          with open("lib/pages/intro/intro_page_presenter.dart", "w") as f:
-              f.write(p)
+          sed -i "s/if (!hasPresetHomeserver)/if (true)/g" lib/pages/intro/intro_page.dart
 
-          with open("lib/pages/intro/intro_page.dart", "r") as f:
-              s = f.read()
-          s = s.replace("if (!hasPresetHomeserver)", "if (true)", 1)
-          s, n = re.subn(r"context\.go\([^)]*signUp=true[^)]*\)", "(this as dynamic).signUpDirect()", s)
-          print("=== REPLACED SIGNUP ROUTES COUNT:", n)
-          with open("lib/pages/intro/intro_page.dart", "w") as f:
-              f.write(s)
+          # 2. В sign_in_page.dart сразу пропускаем выбор сервера и переходим к регистрации на ваш сервер
+          python3 -c '
+          path = "lib/pages/sign_in/sign_in_page.dart"
+          with open(path, "r") as f:
+              code = f.read()
+          target = "return ViewModelBuilder("
+          hook = """WidgetsBinding.instance.addPostFrameCallback((_) {
+            connectToHomeserverFlow(
+              PublicHomeserverData(name: "azure-swan-5513.a.tuna.free"),
+              context,
+              (_) {},
+              signUp,
+            );
+          });
+          return ViewModelBuilder("""
+          assert target in code, "Target not found in sign_in_page.dart"
+          code = code.replace(target, hook, 1)
+          with open(path, "w") as f:
+              f.write(code)
+          print("=== PATCHED sign_in_page.dart SUCCESSFULLY ===")
           '
 
-          # Изумрудно-золотая палитра
+          # 3. Изумрудно-золотая палитра
           python3 -c '
           import glob, re
           for path in glob.glob("lib/config/*.dart"):
