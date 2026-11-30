@@ -22,24 +22,14 @@ jobs:
           find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
 
-          # Глубокая изумрудно-золотая тема интерфейса внутри приложения
-          python3 -c '
-          import glob, re
-          for path in glob.glob("lib/config/themes*.dart") + glob.glob("lib/config/setting_keys*.dart"):
-              with open(path, "r") as f:
-                  s = f.read()
-              # Основной акцентный цвет (кнопки, иконки, активные элементы) -> Золото
-              s = re.sub(r"Color\(0xFF5625BA\)", "Color(0xFFD4AF37)", s, flags=re.I)
-              s = re.sub(r"seedColor:\s*[^,\)]+", "seedColor: const Color(0xFFD4AF37)", s)
-              # Темные поверхности и фон чатов -> Глубокий изумруд
-              s = re.sub(r"Color\(0xFF121212\)", "Color(0xFF071A14)", s, flags=re.I)
-              s = re.sub(r"Color\(0xFF1E1E1E\)", "Color(0xFF0D2B22)", s, flags=re.I)
-              s = re.sub(r"Color\(0xFF000000\)", "Color(0xFF05140F)", s, flags=re.I)
-              # Включаем темный режим по умолчанию, чтобы изумруд с золотом работал сразу
-              s = s.replace("ThemeMode.system", "ThemeMode.dark")
-              with open(path, "w") as f:
-                  f.write(s)
-          '
+          # Глубокая изумрудно-золотая палитра (безопасная замена только по точным hex-кодам)
+          find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF5625BA/0xFFD4AF37/g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s/0xff5625ba/0xFFD4AF37/g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF121212/0xFF071A14/g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s/0xff121212/0xFF071A14/g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF1E1E1E/0xFF0D2B22/g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s/0xff1e1e1e/0xFF0D2B22/g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s/ThemeMode.system/ThemeMode.dark/g" {} +
 
           # Автоматический переход на ваш сервер без экрана выбора серверов
           python3 -c '
