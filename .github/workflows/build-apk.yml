@@ -15,16 +15,26 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Configure Way SMS Branding & Default Server
+      - name: Configure Way SMS Emerald-Gold UI & Server
         run: |
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
           find lib/ -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s/Color(0xFF5625BA)/Color(0xFFD4AF37)/g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s/Color(0xff5625ba)/Color(0xFFD4AF37)/g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF5625BA/0xFFD4AF37/g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s/Colors.white/Color(0xFF0A241D)/g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s/Color(0xFF121212)/Color(0xFF071A14)/g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s/Color(0xFF1E1E1E)/Color(0xFF0E3026)/g" {} +
+          sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = signingConfigs.getByName("debug")/g' android/app/build.gradle*
+          sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug/g' android/app/build.gradle*
           cat << 'EOF' > config.json
           {
             "applicationName": "Way SMS",
             "defaultHomeserver": "https://tuna.free",
+            "primaryColor": "#D4AF37",
+            "secondaryColor": "#0B5D43",
             "publicHomeservers": [
               {
                 "name": "Way SMS Server",
@@ -57,7 +67,7 @@ jobs:
           fi
 
       - run: flutter pub get
-      - run: flutter build apk --debug --build-number=${{ github.run_number }} --no-tree-shake-icons
+      - run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} --no-tree-shake-icons
 
       - name: Sign APK with Way SMS Keystore
         env:
@@ -65,11 +75,9 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > waysms.jks
-          cp build/app/outputs/flutter-apk/app-debug.apk unsigned.apk
-          zip -d unsigned.apk "META-INF/*" || true
           APKSIGNER=$(find $ANDROID_HOME/build-tools -name "apksigner" | sort -V | tail -n 1)
           ZIPALIGN=$(find $ANDROID_HOME/build-tools -name "zipalign" | sort -V | tail -n 1)
-          $ZIPALIGN -v -p 4 unsigned.apk way-sms-aligned.apk
+          $ZIPALIGN -f -p 4 build/app/outputs/flutter-apk/app-release.apk way-sms-aligned.apk
           $APKSIGNER sign --ks waysms.jks --ks-key-alias waysms --ks-pass pass:"$KEYSTORE_PASSWORD" --key-pass pass:"$KEYSTORE_PASSWORD" --out way-sms.apk way-sms-aligned.apk
 
       - uses: actions/upload-artifact@v4
