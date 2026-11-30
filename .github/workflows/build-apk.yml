@@ -15,22 +15,31 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Configure Way SMS Branding & Server
+      - name: Configure Way SMS Branding & Default Server
         run: |
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
           find lib/ -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
-          cat << 'EOF' > assets/config.json
+          find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
+          cat << 'EOF' > config.json
           {
             "applicationName": "Way SMS",
-            "defaultHomeserver": "https://tuna.free"
+            "defaultHomeserver": "https://tuna.free",
+            "publicHomeservers": [
+              {
+                "name": "Way SMS Server",
+                "url": "https://tuna.free",
+                "description": "Официальный сервер Way SMS"
+              }
+            ]
           }
           EOF
+          cp config.json assets/config.json || true
 
       - name: Generate App Icons
         run: |
           IMG=$(ls logo.* *.png *.jpg *.jpeg 2>/dev/null | head -n 1)
           if [ -n "$IMG" ]; then
-            echo "Converting $IMG to true PNG..."
             pip install pillow
             python3 -c "from PIL import Image; Image.open('$IMG').convert('RGBA').save('logo_clean.png')"
             rm -rf android/app/src/main/res/mipmap-anydpi-v26
@@ -45,13 +54,10 @@ jobs:
             adaptive_icon_foreground: "logo_clean.png"
           EOF
             dart run flutter_launcher_icons
-          else
-            echo "ERROR: Icon file not found in root!"
-            exit 1
           fi
 
       - run: flutter pub get
-      - run: flutter build apk --debug --no-tree-shake-icons
+      - run: flutter build apk --debug --build-number=${{ github.run_number }} --no-tree-shake-icons
 
       - name: Sign APK with Way SMS Keystore
         env:
@@ -59,9 +65,11 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > waysms.jks
+          cp build/app/outputs/flutter-apk/app-debug.apk unsigned.apk
+          zip -d unsigned.apk "META-INF/*" || true
           APKSIGNER=$(find $ANDROID_HOME/build-tools -name "apksigner" | sort -V | tail -n 1)
           ZIPALIGN=$(find $ANDROID_HOME/build-tools -name "zipalign" | sort -V | tail -n 1)
-          $ZIPALIGN -v -p 4 build/app/outputs/flutter-apk/app-debug.apk way-sms-aligned.apk
+          $ZIPALIGN -v -p 4 unsigned.apk way-sms-aligned.apk
           $APKSIGNER sign --ks waysms.jks --ks-key-alias waysms --ks-pass pass:"$KEYSTORE_PASSWORD" --key-pass pass:"$KEYSTORE_PASSWORD" --out way-sms.apk way-sms-aligned.apk
 
       - uses: actions/upload-artifact@v4
