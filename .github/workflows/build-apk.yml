@@ -22,16 +22,15 @@ jobs:
           find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
 
-          # Глубокая изумрудно-золотая палитра (проверенные hex-коды)
+          # Глубокая изумрудно-золотая палитра
           find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF5625BA/0xFFD4AF37/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s/0xff5625ba/0xFFD4AF37/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF121212/0xFF071A14/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s/0xff121212/0xFF071A14/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF1E1E1E/0xFF0D2B22/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s/0xff1e1e1e/0xFF0D2B22/g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s/ThemeMode.system/ThemeMode.dark/g" {} +
 
-          # Безопасный авто-переход на ваш сервер без регулярных выражений
+          # Безопасный авто-переход на ваш сервер без экрана выбора серверов
           python3 -c '
           import os
           target = "https://tuna.free"
