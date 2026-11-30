@@ -15,15 +15,26 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Configure Way SMS Preset Server & Emerald-Gold Theme
+      - name: Configure Way SMS Preset Server, SignUp Button & Emerald-Gold Theme
         run: |
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
           find lib/ -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
 
-          # Включаем официальный режим одного вшитого сервера без экрана поиска (presetHomeserver)
+          # Включаем вшитый сервер И оставляем кнопку "Зарегистрироваться" на главном экране (прямо на ваш сервер)
           sed -i "s/AppSettings\.presetHomeserver\.value/'azure-swan-5513.a.tuna.free'/g" lib/pages/intro/intro_page_presenter.dart
+          python3 -c '
+          with open("lib/pages/intro/intro_page.dart", "r") as f:
+              s = f.read()
+          s = s.replace("if (!hasPresetHomeserver)", "if (true)", 1)
+          s = s.replace(
+              "'\''\${GoRouterState.of(context).uri}/sign_in?signUp=true'\''",
+              "'\''\${GoRouterState.of(context).uri}/sign_in?signUp=true'\'' /* fallback */"
+          )
+          with open("lib/pages/intro/intro_page.dart", "w") as f:
+              f.write(s)
+          '
 
           # Изумрудно-золотая палитра
           python3 -c '
