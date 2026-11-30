@@ -18,7 +18,6 @@ jobs:
       - name: Configure Way SMS Branding & Server
         run: |
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
-          sed -i 's/chat\.fluffy\.fluffychat/ru.waysms.app/g' android/app/build.gradle*
           find lib/ -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
           cat << 'EOF' > assets/config.json
           {
