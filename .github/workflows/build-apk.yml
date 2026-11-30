@@ -24,7 +24,6 @@ jobs:
           find lib/ -type f -name "*.dart" -exec sed -i "s/Color(0xFF5625BA)/Color(0xFFD4AF37)/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s/Color(0xff5625ba)/Color(0xFFD4AF37)/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s/0xFF5625BA/0xFFD4AF37/g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s/Colors.white/Color(0xFF0A241D)/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s/Color(0xFF121212)/Color(0xFF071A14)/g" {} +
           find lib/ -type f -name "*.dart" -exec sed -i "s/Color(0xFF1E1E1E)/Color(0xFF0E3026)/g" {} +
           sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = signingConfigs.getByName("debug")/g' android/app/build.gradle*
