@@ -30,15 +30,18 @@ jobs:
         run: |
           IMG=$(ls logo.* *.png *.jpg *.jpeg 2>/dev/null | head -n 1)
           if [ -n "$IMG" ]; then
-            echo "Using icon: $IMG"
+            echo "Converting $IMG to true PNG..."
+            pip install pillow
+            python3 -c "from PIL import Image; Image.open('$IMG').convert('RGBA').save('logo_clean.png')"
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
             flutter pub add --dev flutter_launcher_icons
-            cat << EOF > flutter_launcher_icons.yaml
+            cat << 'EOF' > flutter_launcher_icons.yaml
           flutter_launcher_icons:
             android: "ic_launcher"
             ios: false
-            image_path: "$IMG"
+            image_path: "logo_clean.png"
             adaptive_icon_background: "#0B241E"
-            adaptive_icon_foreground: "$IMG"
+            adaptive_icon_foreground: "logo_clean.png"
           EOF
             dart run flutter_launcher_icons
           else
