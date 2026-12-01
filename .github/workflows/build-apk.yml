@@ -37,11 +37,11 @@ jobs:
 
       - name: Configure Way SMS Full Emerald-Gold Theme, Custom Logo & Auto-Server
         run: |
-          # 1. Название приложения Way SMS везде (в переводах меняем только текст после двоеточия, не ломая ключи)
+          # 1. Название приложения Way SMS (не ломая ключи переводов)
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
           find lib/ -maxdepth 3 -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
           python3 -c '
-          import glob, re
+          import glob
           for path in glob.glob("lib/l10n/*.arb"):
               with open(path, "r", encoding="utf-8") as f:
                   lines = f.readlines()
@@ -86,28 +86,19 @@ jobs:
                   f.write(code)
           '
 
-          # 3. Полная замена барашки на ваш логотип (logo_clean.png) на экране входа, регистрации и приветствия
+          # 3. Безопасная замена барашки на ваш логотип (через подмену PNG и SVG в assets/)
           if [ -f "logo_clean.png" ]; then
             cp logo_clean.png assets/logo_way_sms.png
             find assets/ -type f \( -name "*logo*.png" -o -name "*icon*.png" -o -name "*banner*.png" -o -name "*mascot*.png" \) -exec cp logo_clean.png {} + || true
             python3 -c '
-          import os, re
-          for root, _, files in os.walk("lib"):
-              for file in files:
-                  if file.endswith(".dart"):
-                      path = os.path.join(root, file)
-                      with open(path, "r") as f:
-                          s = f.read()
-                      new_s = re.sub(
-                          r"(SvgPicture|Image)\.asset\([^)]*(logo|banner|icon|mascot|fluffy|avatar)[^)]*\)",
-                          "ClipOval(child: Image.asset(\"assets/logo_way_sms.png\", width: 130, height: 130, fit: BoxFit.cover))",
-                          s,
-                          flags=re.I
-                      )
-                      if new_s != s:
-                          print("=== REPLACED MASCOT IN:", path)
-                          with open(path, "w") as f:
-                              f.write(new_s)
+          import base64, glob
+          with open("logo_clean.png", "rb") as f:
+              b64 = base64.b64encode(f.read()).decode("ascii")
+          svg_wrapper = f"<svg xmlns=\"http://w3.org\" viewBox=\"0 0 512 512\"><image href=\"data:image/png;base64,{b64}\" width=\"512\" height=\"512\"/></svg>"
+          for svg_path in glob.glob("assets/**/*banner*.svg", recursive=True) + glob.glob("assets/**/*logo*.svg", recursive=True):
+              print("=== REPLACED SVG MASCOT:", svg_path)
+              with open(svg_path, "w") as f:
+                  f.write(svg_wrapper)
           '
           fi
 
