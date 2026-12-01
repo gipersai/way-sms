@@ -35,11 +35,16 @@ jobs:
             dart run flutter_launcher_icons
           fi
 
-      - name: Configure Way SMS Full Emerald-Gold Theme, Custom Logo & Auto-Server
+      - name: Configure Way SMS Exact Settings, Custom Logo & Emerald-Gold Theme
         run: |
-          # 1. Название приложения Way SMS (не ломая ключи переводов)
+          # 1. Точная замена названия, сервера по умолчанию, presetHomeserver и золотого цвета в setting_keys.dart
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
-          find lib/ -maxdepth 3 -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
+          sed -i "s/'FluffyChat'/'Way SMS'/g" lib/config/setting_keys.dart
+          sed -i "s/'matrix.org'/'azure-swan-5513.a.tuna.free'/g" lib/config/setting_keys.dart
+          sed -i "s/0xFF5625BA/0xFFD4AF37/g" lib/config/setting_keys.dart
+          sed -i "s/presetHomeserver<String>('chat.fluffy.preset_homeserver', '')/presetHomeserver<String>('chat.fluffy.preset_homeserver', 'azure-swan-5513.a.tuna.free')/g" lib/config/setting_keys.dart
+
+          # Безопасная замена текста в переводах (только после двоеточия)
           python3 -c '
           import glob
           for path in glob.glob("lib/l10n/*.arb"):
@@ -56,12 +61,15 @@ jobs:
                   f.writelines(new_lines)
           '
 
-          # 2. Автоподключение к вашему серверу без выбора серверов
-          find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
-          sed -i "s/AppSettings\.presetHomeserver\.value/'azure-swan-5513.a.tuna.free'/g" lib/pages/intro/intro_page_presenter.dart
-          sed -i "s/if (!hasPresetHomeserver)/if (true)/g" lib/pages/intro/intro_page.dart
+          # 2. Замена барашки на ваш логотип по точному пути assets/logo/mini/logo_mini.png и во всей папке assets/logo/
+          if [ -f "logo_clean.png" ]; then
+            mkdir -p assets/logo/mini
+            cp logo_clean.png assets/logo/mini/logo_mini.png
+            find assets/logo/ -type f -name "*.png" -exec cp logo_clean.png {} + || true
+          fi
 
+          # 3. Показываем кнопку "Создать новый аккаунт" и делаем прямой переход на регистрацию на ваш сервер
+          sed -i "s/if (!hasPresetHomeserver)/if (true)/g" lib/pages/intro/intro_page.dart
           python3 -c '
           path = "lib/pages/sign_in/sign_in_page.dart"
           with open(path, "r") as f:
@@ -86,31 +94,20 @@ jobs:
                   f.write(code)
           '
 
-          # 3. Замена барашки на ваш логотип (PNG и SVG в assets/)
-          if [ -f "logo_clean.png" ]; then
-            cp logo_clean.png assets/logo_way_sms.png
-            find assets/ -type f \( -name "*logo*.png" -o -name "*icon*.png" -o -name "*banner*.png" -o -name "*mascot*.png" \) -exec cp logo_clean.png {} + || true
-            python3 -c '
-          import base64, glob
-          with open("logo_clean.png", "rb") as f:
-              b64 = base64.b64encode(f.read()).decode("ascii")
-          svg_wrapper = f"<svg xmlns=\"http://w3.org\" viewBox=\"0 0 512 512\"><image href=\"data:image/png;base64,{b64}\" width=\"512\" height=\"512\"/></svg>"
-          for svg_path in glob.glob("assets/**/*banner*.svg", recursive=True) + glob.glob("assets/**/*logo*.svg", recursive=True):
-              print("=== REPLACED SVG MASCOT:", svg_path)
-              with open(svg_path, "w") as f:
-                  f.write(svg_wrapper)
-          '
-          fi
-
-          # 4. Изумрудно-золотая тема только для основного ThemeData (не трогая SnackBarThemeData и др.)
+          # 4. Изумрудно-золотой дизайн с четким контрастным светло-кремовым шрифтом (без темного текста на темном фоне)
           python3 -c '
           import glob, re
           for path in glob.glob("lib/config/themes*.dart"):
               with open(path, "r") as f:
                   s = f.read()
-              s = re.sub(r"Color\(0xFF[0-9A-Fa-f]{6}\)", "Color(0xFFD4AF37)", s)
-              s = s.replace("Brightness.light", "Brightness.dark")
-              s = re.sub(r"\bThemeData\(", "ThemeData(scaffoldBackgroundColor: const Color(0xFF071A14), canvasColor: const Color(0xFF071A14), cardColor: const Color(0xFF0D2B22),", s)
+              s = re.sub(r"0xFF5625BA", "0xFFD4AF37", s, flags=re.I)
+              s = re.sub(r"0xFF121212", "0xFF071A14", s, flags=re.I)
+              s = re.sub(r"0xFF1E1E1E", "0xFF0D2B22", s, flags=re.I)
+              s = re.sub(
+                  r"\bThemeData\(",
+                  "ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: const Color(0xFF071A14), canvasColor: const Color(0xFF071A14), cardColor: const Color(0xFF0D2B22), ",
+                  s
+              )
               with open(path, "w") as f:
                   f.write(s)
           '
@@ -122,8 +119,7 @@ jobs:
             "applicationName": "Way SMS",
             "defaultHomeserver": "https://tuna.free",
             "presetHomeserver": "azure-swan-5513.a.tuna.free",
-            "primaryColor": "#D4AF37",
-            "secondaryColor": "#071A14"
+            "colorSchemeSeed": 4292128567
           }
           EOF
           cp config.json assets/config.json || true
