@@ -15,71 +15,7 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Configure Way SMS Single-Trigger SignUp & Emerald-Gold Theme
-        run: |
-          sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
-          find lib/ -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
-          find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
-
-          # 1. Вшиваем ваш сервер для кнопки "Войти" И показываем кнопку "Создать новый аккаунт"
-          sed -i "s/AppSettings\.presetHomeserver\.value/'azure-swan-5513.a.tuna.free'/g" lib/pages/intro/intro_page_presenter.dart
-          sed -i "s/if (!hasPresetHomeserver)/if (true)/g" lib/pages/intro/intro_page.dart
-
-          # 2. В sign_in_page.dart ставим переменную ПОСЛЕ import (перед class SignInPage) и запускаем переход 1 раз
-          python3 -c '
-          path = "lib/pages/sign_in/sign_in_page.dart"
-          with open(path, "r") as f:
-              code = f.read()
-          code = code.replace("class SignInPage", "bool _waySmsAutoNavigated = false;\nclass SignInPage", 1)
-          target = "return ViewModelBuilder("
-          hook = """if (!_waySmsAutoNavigated) {
-            _waySmsAutoNavigated = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              connectToHomeserverFlow(
-                PublicHomeserverData(name: "azure-swan-5513.a.tuna.free"),
-                context,
-                (_) {},
-                signUp,
-              );
-            });
-          }
-          return ViewModelBuilder("""
-          assert "bool _waySmsAutoNavigated" in code and target in code, "Target not found in sign_in_page.dart"
-          code = code.replace(target, hook, 1)
-          with open(path, "w") as f:
-              f.write(code)
-          print("=== PATCHED sign_in_page.dart SUCCESSFULLY ===")
-          '
-
-          # 3. Изумрудно-золотая палитра
-          python3 -c '
-          import glob, re
-          for path in glob.glob("lib/config/*.dart"):
-              with open(path, "r") as f:
-                  s = f.read()
-              s = re.sub(r"Color\(0xFF[0-9A-Fa-f]{6}\)", "Color(0xFF0B5D43)", s)
-              s = s.replace("Colors.blue", "const Color(0xFF0B5D43)")
-              s = s.replace("Colors.deepPurple", "const Color(0xFF0B5D43)")
-              s = s.replace("Colors.indigo", "const Color(0xFF0B5D43)")
-              with open(path, "w") as f:
-                  f.write(s)
-          '
-
-          sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = signingConfigs.getByName("debug")/g' android/app/build.gradle*
-          sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug/g' android/app/build.gradle*
-          cat << 'EOF' > config.json
-          {
-            "applicationName": "Way SMS",
-            "defaultHomeserver": "https://tuna.free",
-            "presetHomeserver": "azure-swan-5513.a.tuna.free",
-            "primaryColor": "#0B5D43",
-            "secondaryColor": "#D4AF37"
-          }
-          EOF
-          cp config.json assets/config.json || true
-
-      - name: Generate App Icons
+      - name: Generate App Icons & Prepare Logo
         run: |
           IMG=$(ls logo.* *.png *.jpg *.jpeg 2>/dev/null | head -n 1)
           if [ -n "$IMG" ]; then
@@ -98,6 +34,116 @@ jobs:
           EOF
             dart run flutter_launcher_icons
           fi
+
+      - name: Configure Way SMS Full Emerald-Gold Theme, Custom Logo & Auto-Server
+        run: |
+          # 1. Название приложения Way SMS везде
+          sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
+          find lib/ -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
+          find lib/l10n/ -type f -exec sed -i 's/FluffyChat/Way SMS/g' {} + || true
+          find lib/l10n/ -type f -exec sed -i 's/\[matrix\]/Way SMS/g' {} + || true
+
+          # 2. Автоподключение к вашему серверу без выбора серверов
+          find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
+          find lib/ -type f -name "*.dart" -exec sed -i "s|'matrix.org'|'azure-swan-5513.a.tuna.free'|g" {} +
+          sed -i "s/AppSettings\.presetHomeserver\.value/'azure-swan-5513.a.tuna.free'/g" lib/pages/intro/intro_page_presenter.dart
+          sed -i "s/if (!hasPresetHomeserver)/if (true)/g" lib/pages/intro/intro_page.dart
+
+          python3 -c '
+          path = "lib/pages/sign_in/sign_in_page.dart"
+          with open(path, "r") as f:
+              code = f.read()
+          code = code.replace("class SignInPage", "bool _waySmsAutoNavigated = false;\nclass SignInPage", 1)
+          target = "return ViewModelBuilder("
+          hook = """if (!_waySmsAutoNavigated) {
+            _waySmsAutoNavigated = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              connectToHomeserverFlow(
+                PublicHomeserverData(name: "azure-swan-5513.a.tuna.free"),
+                context,
+                (_) {},
+                signUp,
+              );
+            });
+          }
+          return ViewModelBuilder("""
+          if "bool _waySmsAutoNavigated" in code and target in code:
+              code = code.replace(target, hook, 1)
+              with open(path, "w") as f:
+                  f.write(code)
+          '
+
+          # 3. Полная замена барашки на ваш логотип (logo_clean.png) на экране входа, регистрации и приветствия
+          if [ -f "logo_clean.png" ]; then
+            cp logo_clean.png assets/logo_way_sms.png
+            find assets/ -type f \( -name "*logo*.png" -o -name "*icon*.png" -o -name "*banner*.png" -o -name "*mascot*.png" \) -exec cp logo_clean.png {} + || true
+            python3 -c '
+          import os, re
+          for root, _, files in os.walk("lib"):
+              for file in files:
+                  if file.endswith(".dart"):
+                      path = os.path.join(root, file)
+                      with open(path, "r") as f:
+                          s = f.read()
+                      new_s = re.sub(
+                          r"(SvgPicture|Image)\.asset\([^)]*(logo|banner|icon|mascot|fluffy|avatar)[^)]*\)",
+                          "ClipOval(child: Image.asset(\"assets/logo_way_sms.png\", width: 130, height: 130, fit: BoxFit.cover))",
+                          s,
+                          flags=re.I
+                      )
+                      if new_s != s:
+                          print("=== REPLACED MASCOT IN:", path)
+                          with open(path, "w") as f:
+                              f.write(new_s)
+          '
+          fi
+
+          # 4. Принудительный зелено-золотой фон во ВСЕМ приложении (чаты, регистрация, меню)
+          python3 -c '
+          import glob, re
+          for path in glob.glob("lib/config/themes*.dart"):
+              with open(path, "r") as f:
+                  s = f.read()
+              s = re.sub(r"Color\(0xFF[0-9A-Fa-f]{6}\)", "Color(0xFFD4AF37)", s)
+              s = s.replace("Brightness.light", "Brightness.dark")
+              s = s.replace("ThemeData(", """ThemeData(
+                scaffoldBackgroundColor: const Color(0xFF071A14),
+                canvasColor: const Color(0xFF071A14),
+                cardColor: const Color(0xFF0D2B22),
+                dialogBackgroundColor: const Color(0xFF0D2B22),
+                appBarTheme: const AppBarTheme(
+                  backgroundColor: Color(0xFF0A241D),
+                  foregroundColor: Color(0xFFD4AF37),
+                  elevation: 0,
+                ),
+                elevatedButtonTheme: ElevatedButtonThemeData(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFD4AF37),
+                    foregroundColor: const Color(0xFF071A14),
+                  ),
+                ),
+                filledButtonTheme: FilledButtonThemeData(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFD4AF37),
+                    foregroundColor: const Color(0xFF071A14),
+                  ),
+                ),""")
+              with open(path, "w") as f:
+                  f.write(s)
+          '
+
+          sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = signingConfigs.getByName("debug")/g' android/app/build.gradle*
+          sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug/g' android/app/build.gradle*
+          cat << 'EOF' > config.json
+          {
+            "applicationName": "Way SMS",
+            "defaultHomeserver": "https://tuna.free",
+            "presetHomeserver": "azure-swan-5513.a.tuna.free",
+            "primaryColor": "#D4AF37",
+            "secondaryColor": "#071A14"
+          }
+          EOF
+          cp config.json assets/config.json || true
 
       - run: flutter pub get
       - run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} --no-tree-shake-icons
