@@ -102,7 +102,7 @@ jobs:
           '
           fi
 
-          # 4. Чистая изумрудно-золотая тема без дублирования аргументов ThemeData
+          # 4. Изумрудно-золотая тема только для основного ThemeData (не трогая SnackBarThemeData и др.)
           python3 -c '
           import glob, re
           for path in glob.glob("lib/config/themes*.dart"):
@@ -110,7 +110,7 @@ jobs:
                   s = f.read()
               s = re.sub(r"Color\(0xFF[0-9A-Fa-f]{6}\)", "Color(0xFFD4AF37)", s)
               s = s.replace("Brightness.light", "Brightness.dark")
-              s = s.replace("ThemeData(", "ThemeData(scaffoldBackgroundColor: const Color(0xFF071A14), canvasColor: const Color(0xFF071A14), cardColor: const Color(0xFF0D2B22),")
+              s = re.sub(r"\bThemeData\(", "ThemeData(scaffoldBackgroundColor: const Color(0xFF071A14), canvasColor: const Color(0xFF071A14), cardColor: const Color(0xFF0D2B22),", s)
               with open(path, "w") as f:
                   f.write(s)
           '
