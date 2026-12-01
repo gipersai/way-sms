@@ -94,7 +94,7 @@ jobs:
                   f.write(code)
           '
 
-          # 4. Изумрудно-золотой дизайн с четким контрастным светло-кремовым шрифтом (без темного текста на темном фоне)
+          # 4. Изумрудно-золотой дизайн без дублирования brightness
           python3 -c '
           import glob, re
           for path in glob.glob("lib/config/themes*.dart"):
@@ -103,9 +103,10 @@ jobs:
               s = re.sub(r"0xFF5625BA", "0xFFD4AF37", s, flags=re.I)
               s = re.sub(r"0xFF121212", "0xFF071A14", s, flags=re.I)
               s = re.sub(r"0xFF1E1E1E", "0xFF0D2B22", s, flags=re.I)
+              s = s.replace("brightness: brightness", "brightness: Brightness.dark")
               s = re.sub(
                   r"\bThemeData\(",
-                  "ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: const Color(0xFF071A14), canvasColor: const Color(0xFF071A14), cardColor: const Color(0xFF0D2B22), ",
+                  "ThemeData(scaffoldBackgroundColor: const Color(0xFF071A14), canvasColor: const Color(0xFF071A14), cardColor: const Color(0xFF0D2B22), ",
                   s
               )
               with open(path, "w") as f:
