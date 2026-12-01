@@ -86,7 +86,7 @@ jobs:
                   f.write(code)
           '
 
-          # 3. Безопасная замена барашки на ваш логотип (через подмену PNG и SVG в assets/)
+          # 3. Замена барашки на ваш логотип (PNG и SVG в assets/)
           if [ -f "logo_clean.png" ]; then
             cp logo_clean.png assets/logo_way_sms.png
             find assets/ -type f \( -name "*logo*.png" -o -name "*icon*.png" -o -name "*banner*.png" -o -name "*mascot*.png" \) -exec cp logo_clean.png {} + || true
@@ -102,7 +102,7 @@ jobs:
           '
           fi
 
-          # 4. Принудительный зелено-золотой фон во ВСЕМ приложении (чаты, регистрация, меню)
+          # 4. Чистая изумрудно-золотая тема без дублирования аргументов ThemeData
           python3 -c '
           import glob, re
           for path in glob.glob("lib/config/themes*.dart"):
@@ -110,28 +110,7 @@ jobs:
                   s = f.read()
               s = re.sub(r"Color\(0xFF[0-9A-Fa-f]{6}\)", "Color(0xFFD4AF37)", s)
               s = s.replace("Brightness.light", "Brightness.dark")
-              s = s.replace("ThemeData(", """ThemeData(
-                scaffoldBackgroundColor: const Color(0xFF071A14),
-                canvasColor: const Color(0xFF071A14),
-                cardColor: const Color(0xFF0D2B22),
-                dialogBackgroundColor: const Color(0xFF0D2B22),
-                appBarTheme: const AppBarTheme(
-                  backgroundColor: Color(0xFF0A241D),
-                  foregroundColor: Color(0xFFD4AF37),
-                  elevation: 0,
-                ),
-                elevatedButtonTheme: ElevatedButtonThemeData(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFD4AF37),
-                    foregroundColor: const Color(0xFF071A14),
-                  ),
-                ),
-                filledButtonTheme: FilledButtonThemeData(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFD4AF37),
-                    foregroundColor: const Color(0xFF071A14),
-                  ),
-                ),""")
+              s = s.replace("ThemeData(", "ThemeData(scaffoldBackgroundColor: const Color(0xFF071A14), canvasColor: const Color(0xFF071A14), cardColor: const Color(0xFF0D2B22),")
               with open(path, "w") as f:
                   f.write(s)
           '
