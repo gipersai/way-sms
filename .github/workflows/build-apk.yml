@@ -37,11 +37,24 @@ jobs:
 
       - name: Configure Way SMS Full Emerald-Gold Theme, Custom Logo & Auto-Server
         run: |
-          # 1. Название приложения Way SMS везде
+          # 1. Название приложения Way SMS везде (в переводах меняем только текст после двоеточия, не ломая ключи)
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
-          find lib/ -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
-          find lib/l10n/ -type f -exec sed -i 's/FluffyChat/Way SMS/g' {} + || true
-          find lib/l10n/ -type f -exec sed -i 's/\[matrix\]/Way SMS/g' {} + || true
+          find lib/ -maxdepth 3 -type f -name "*.dart" -exec sed -i "s/static const String applicationName = 'FluffyChat';/static const String applicationName = 'Way SMS';/g" {} +
+          python3 -c '
+          import glob, re
+          for path in glob.glob("lib/l10n/*.arb"):
+              with open(path, "r", encoding="utf-8") as f:
+                  lines = f.readlines()
+              new_lines = []
+              for line in lines:
+                  if ":" in line:
+                      k, v = line.split(":", 1)
+                      v = v.replace("FluffyChat", "Way SMS").replace("[matrix]", "Way SMS")
+                      line = k + ":" + v
+                  new_lines.append(line)
+              with open(path, "w", encoding="utf-8") as f:
+                  f.writelines(new_lines)
+          '
 
           # 2. Автоподключение к вашему серверу без выбора серверов
           find lib/ -type f -name "*.dart" -exec sed -i "s|https://matrix.org|https://tuna.free|g" {} +
