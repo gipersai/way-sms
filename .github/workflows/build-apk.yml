@@ -119,7 +119,8 @@ jobs:
       - run: flutter pub get
       
       - name: Build APK
-        run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} --no-tree-shake-icons --verbose
+        run: |
+          flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} --no-tree-shake-icons > build_log.txt 2>&1 || (grep -i -A 10 -B 2 "error" build_log.txt | tail -n 25; exit 1)
 
       - name: Sign APK with Way SMS Keystore
         env:
