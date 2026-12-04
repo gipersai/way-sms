@@ -19,11 +19,10 @@ jobs:
 
       - name: Prepare & Generate Icons
         run: |
-          # Ищем строго твой логотип
           if [ -f "logo.jpg" ]; then IMG="logo.jpg"; 
           elif [ -f "logo.png" ]; then IMG="logo.png"; 
           elif [ -f "logo.jpeg" ]; then IMG="logo.jpeg"; 
-          else echo "ОШИБКА: Логотип не найден в корне репозитория!"; exit 1; fi
+          else echo "ОШИБКА: Логотип не найден!"; exit 1; fi
           
           pip install pillow
           python3 -c "from PIL import Image; Image.open('$IMG').convert('RGBA').save('logo_clean.png')"
@@ -42,18 +41,18 @@ jobs:
 
       - name: Configure Way SMS Settings & Theme
         run: |
-          # 1. Замены в setting_keys (с HTTPS)
+          # Замены в setting_keys
           sed -i "s/'FluffyChat'/'Way SMS'/g" lib/config/setting_keys.dart
           sed -i "s/'matrix.org'/'https:\/\/azure-swan-5513.a.tuna.free'/g" lib/config/setting_keys.dart
           sed -i "s/0xFF5625BA/0xFFD4AF37/g" lib/config/setting_keys.dart
           sed -i "s/presetHomeserver<String>('chat.fluffy.preset_homeserver', '')/presetHomeserver<String>('chat.fluffy.preset_homeserver', 'https:\/\/azure-swan-5513.a.tuna.free')/g" lib/config/setting_keys.dart
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
 
-          # Убираем зависимость от dummy.keystore
-          sed -i 's/signingConfig signingConfigs.release/signingConfig null/g' android/app/build.gradle
-          sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = null/g' android/app/build.gradle
+          # Убираем зависимость от dummy.keystore (с добавленным *)
+          sed -i 's/signingConfig signingConfigs.release/signingConfig null/g' android/app/build.gradle*
+          sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = null/g' android/app/build.gradle*
 
-          # 2. Безопасная замена текста в переводах (только значения)
+          # Переводы
           python3 -c '
           import glob
           for path in glob.glob("lib/l10n/*.arb"):
@@ -70,12 +69,12 @@ jobs:
                   f.writelines(new_lines)
           '
 
-          # 3. Замена логотипа в assets
+          # Ассеты
           mkdir -p assets/logo/mini
           cp logo_clean.png assets/logo/mini/logo_mini.png
           find assets/logo/ -type f -name "*.png" -exec cp logo_clean.png {} + || true
 
-          # 4. Кнопка "Создать аккаунт" и авто-переход
+          # Авто-вход
           sed -i "s/if (!hasPresetHomeserver)/if (true)/g" lib/pages/intro/intro_page.dart
           python3 -c '
           path = "lib/pages/sign_in/sign_in_page.dart"
@@ -101,7 +100,7 @@ jobs:
                   f.write(code)
           '
 
-          # 5. Изумрудно-золотая тема
+          # Тема
           python3 -c '
           import glob, re
           for path in glob.glob("lib/config/themes*.dart"):
