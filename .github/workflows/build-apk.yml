@@ -28,6 +28,9 @@ jobs:
           pip install pillow
           python3 -c "from PIL import Image; Image.open('$IMG').convert('RGBA').save('logo_clean.png')"
           
+          # Удаляем старый конфиг цветов, чтобы не было дубликата
+          rm -f android/app/src/main/res/values/colors.xml
+          
           flutter pub add --dev flutter_launcher_icons
           cat << 'EOF' > flutter_launcher_icons.yaml
           flutter_launcher_icons:
