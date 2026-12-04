@@ -19,7 +19,7 @@ jobs:
 
       - name: Prepare & Generate Icons
         run: |
-          # Ищем строго твой логотип (logo.jpg, logo.png, logo.jpeg)
+          # Ищем строго твой логотип
           if [ -f "logo.jpg" ]; then IMG="logo.jpg"; 
           elif [ -f "logo.png" ]; then IMG="logo.png"; 
           elif [ -f "logo.jpeg" ]; then IMG="logo.jpeg"; 
@@ -42,14 +42,14 @@ jobs:
 
       - name: Configure Way SMS Settings & Theme
         run: |
-          # 1. Замены в setting_keys (ДОБАВЛЕН HTTPS)
+          # 1. Замены в setting_keys (с HTTPS)
           sed -i "s/'FluffyChat'/'Way SMS'/g" lib/config/setting_keys.dart
           sed -i "s/'matrix.org'/'https:\/\/azure-swan-5513.a.tuna.free'/g" lib/config/setting_keys.dart
           sed -i "s/0xFF5625BA/0xFFD4AF37/g" lib/config/setting_keys.dart
           sed -i "s/presetHomeserver<String>('chat.fluffy.preset_homeserver', '')/presetHomeserver<String>('chat.fluffy.preset_homeserver', 'https:\/\/azure-swan-5513.a.tuna.free')/g" lib/config/setting_keys.dart
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
 
-          # 2. Безопасная замена текста в переводах
+          # 2. Безопасная замена текста в переводах (только значения)
           python3 -c '
           import glob
           for path in glob.glob("lib/l10n/*.arb"):
@@ -66,14 +66,13 @@ jobs:
                   f.writelines(new_lines)
           '
 
-          # 3. Замена логотипа в assets (без rm -rf, чтобы не убить adaptive icons)
+          # 3. Замена логотипа в assets
           mkdir -p assets/logo/mini
           cp logo_clean.png assets/logo/mini/logo_mini.png
           find assets/logo/ -type f -name "*.png" -exec cp logo_clean.png {} + || true
 
-          # 4. Показываем кнопку регистрации и делаем авто-переход
+          # 4. Кнопка "Создать аккаунт" и авто-переход
           sed -i "s/if (!hasPresetHomeserver)/if (true)/g" lib/pages/intro/intro_page.dart
-          
           python3 -c '
           path = "lib/pages/sign_in/sign_in_page.dart"
           with open(path, "r") as f:
