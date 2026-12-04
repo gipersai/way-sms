@@ -118,9 +118,13 @@ jobs:
 
       - run: flutter pub get
       
+      - name: Create Dummy Keystore
+        run: |
+          # Создаем пустышку, чтобы Gradle не ругался
+          keytool -genkey -v -keystore android/app/dummy.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Build APK
         run: |
-          # Теперь при падении выводим просто последние 20 строк лога (неважно, есть там слово error или нет)
           flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} --no-tree-shake-icons > build_log.txt 2>&1 || (tail -n 20 build_log.txt; exit 1)
 
       - name: Sign APK with Way SMS Keystore
