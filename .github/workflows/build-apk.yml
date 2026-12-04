@@ -49,6 +49,10 @@ jobs:
           sed -i "s/presetHomeserver<String>('chat.fluffy.preset_homeserver', '')/presetHomeserver<String>('chat.fluffy.preset_homeserver', 'https:\/\/azure-swan-5513.a.tuna.free')/g" lib/config/setting_keys.dart
           sed -i 's/FluffyChat/Way SMS/g' android/app/src/main/AndroidManifest.xml
 
+          # Убираем зависимость от dummy.keystore
+          sed -i 's/signingConfig signingConfigs.release/signingConfig null/g' android/app/build.gradle
+          sed -i 's/signingConfig = signingConfigs.getByName("release")/signingConfig = null/g' android/app/build.gradle
+
           # 2. Безопасная замена текста в переводах (только значения)
           python3 -c '
           import glob
@@ -118,11 +122,6 @@ jobs:
 
       - run: flutter pub get
       
-      - name: Download Original FluffyChat Dummy Keystore
-        run: |
-          # Скачиваем оригинальный ключ FluffyChat, чтобы Gradle не ругался на пароли
-          curl -L -o android/app/dummy.keystore https://raw.githubusercontent.com/krille-chan/fluffychat/main/android/app/dummy.keystore
-
       - name: Build APK
         run: |
           flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }} --no-tree-shake-icons > build_log.txt 2>&1 || (tail -n 20 build_log.txt; exit 1)
