@@ -118,10 +118,10 @@ jobs:
 
       - run: flutter pub get
       
-      - name: Create Dummy Keystore
+      - name: Download Original FluffyChat Dummy Keystore
         run: |
-          # Создаем пустышку, чтобы Gradle не ругался
-          keytool -genkey -v -keystore android/app/dummy.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          # Скачиваем оригинальный ключ FluffyChat, чтобы Gradle не ругался на пароли
+          curl -L -o android/app/dummy.keystore https://raw.githubusercontent.com/krille-chan/fluffychat/main/android/app/dummy.keystore
 
       - name: Build APK
         run: |
